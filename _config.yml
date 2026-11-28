@@ -20,3 +20,4 @@ exclude:
   - README.md
   - LICENSE
   - NOTICE
+  - REVIEW.md

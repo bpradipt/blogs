@@ -2,6 +2,8 @@
 title: "Teaching Trustee a New TEE: The DICE Lab Chip Meets a Real Key Broker"
 date: 2026-11-19 11:00:00 +0000
 tags: [soc, security, confidential-computing, attestation]
+series: "SoC and Confidential Computing"
+series_part: "Part 3"
 ---
 
 You have read [Proving What Runs]({{ '/2026-11-19/cc-attestation/' | relative_url }}), the second post in this series, where a simulated LiteX SoC with a DICE boot ROM attested to a Python verifier. This post replaces that verifier with [Trustee](https://github.com/confidential-containers/trustee), the attestation and key broker service of the Confidential Containers project. We'll add the lab chip to Trustee as a new TEE type, the same way support for SEV-SNP or TDX is built, and watch Trustee release a secret to the chip only when its evidence holds up.
@@ -20,13 +22,13 @@ The [Trustee chapter of the CC book](https://cc-book.github.io/cc-book/trustee/)
 
 Each check from the second post has a home in Trustee:
 
-![Each verifier.py check and where it lives in Trustee]({{ '/assets/diagrams/verifier-to-trustee.png' | relative_url }})
+![Mapping each verifier.py check to Trustee: DeviceID and firmware measurement checks move to AS policy rules backed by RVPS, Alias certificate and nonce signature checks live in the litexdice verifier plus KBS nonce handling, and secret release uses KBS resource policy and JWE]({{ '/assets/diagrams/verifier-to-trustee.png' | relative_url }})
 
 ---
 
 ## What adding a TEE type touches
 
-Trustee knows each TEE type by name, eg. `snp`, `tdx`, `cca` etc. Adding the lab chip, as `litexdice`, takes four pieces. The lab keeps them in [`trustee-lab/trustee/`](https://github.com/bpradipt/soc/tree/main/trustee-lab/trustee) as one new source file and three small patches against Trustee **v0.22.0**:
+Trustee knows each TEE type by name, e.g., `snp`, `tdx`, `cca`, etc. Adding the lab chip, as `litexdice`, takes four pieces. The lab keeps them in [`trustee-lab/trustee/`](https://github.com/bpradipt/soc/tree/main/trustee-lab/trustee) as one new source file and three small patches against Trustee **v0.22.0**:
 
 ![What adding a TEE type touches: the type enum, verifier, policy, RVPS, EAR token, and resource policy]({{ '/assets/diagrams/tee-integration.png' | relative_url }})
 
@@ -47,7 +49,7 @@ Trustee's workspace then points at the patched crate with a `[patch.crates-io]` 
 A verifier implements one trait method. It receives the TEE's evidence as JSON, the REPORT_DATA that KBS expects for this session, and an optional init-data hash. It returns claims. The `litexdice` verifier (`litexdice/mod.rs`, about 90 lines plus a test) makes three checks:
 
 ```rust
-// 1. The chip's ROM issued the certificate: DeviceID signed Alias key + measurement.
+// 1. The chip's ROM issued the certificate: DeviceID signed alias_pub || measurement (cert[..64]).
 verify(&device_id, &cert[..64], cert_sig).context("Alias certificate")?;
 
 // 2. The certified firmware produced this evidence: the Alias key signed REPORT_DATA.
@@ -162,7 +164,7 @@ In a confidential VM, the Attestation Agent (AA) from [guest-components](https:/
 
 Trustee doesn't require guest-components. Any client that speaks the KBS protocol works, and that's what we will use in this lab. The lab chip runs bare-metal firmware with a UART and no network stack, so its "AA" splits in two. The firmware keeps every step that touches a key, and the untrusted host carries the bytes:
 
-![How the attestation agent splits between the firmware and the host]({{ '/assets/diagrams/aa-split.png' | relative_url }})
+![Split of Attestation Agent responsibilities: kbs_host.py handles unprivileged HTTP, cookies, and JSON transport, while firmware.c and bootrom.c handle TEE key generation, REPORT_DATA hashing, DICE evidence signing, and JWE decryption]({{ '/assets/diagrams/aa-split.png' | relative_url }})
 
 Use the same rule if you build a client for another environment, such as an enclave, a microcontroller, or a language guest-components doesn't cover. Put the key-dependent rows inside the TEE. Put the rest wherever it's convenient.
 
@@ -172,9 +174,9 @@ A custom client has to get these details right. They hold for Trustee v0.22.0, w
 2. **TEE key.** A JWK in `tee-pubkey`. KBS accepts RSA (`RSA-OAEP-256` or `RSA1_5`) and EC P-256 or P-521 (`ECDH-ES+A256KW`). EC keys look like `{"kty":"EC","crv":"P-256","alg":"ECDH-ES+A256KW","x":…,"y":…}` with base64url coordinates.
 3. **REPORT_DATA.** SHA-384 of the RFC 8785 canonical JSON of `{"additional-evidence": …, "nonce": …, "tee-pubkey": …}`. IBM Secure Execution uses SHA-512. Don't leave out `additional-evidence`: send `""` if you have no secondary devices. The TEE's hardware or root of trust must sign this value inside the evidence.
 4. **Attestation.** `POST /kbs/v0/attest` with `{"runtime-data": {"nonce": …, "tee-pubkey": …}, "tee-evidence": {"primary_evidence": <evidence JSON>, "additional_evidence": ""}}`. The outer keys use kebab-case and the inner ones snake_case. The response is `{"token": …}`, an EAR token whose payload shows the appraisal.
-5. **Response.** `GET /kbs/v0/resource/<repository>/<type>/<tag>` with the session cookie, or with the token as a bearer token. The body is a flattened JWE. For an EC key, decrypt it as §3 describes: ECDH with the `epk` in the protected header, Concat KDF with SHA-256 (AlgorithmID `ECDH-ES+A256KW`, empty PartyU and PartyV info, 256 bits), AES key unwrap, then AES-256-GCM with the protected header's base64url text as the AAD.
+5. **Response.** `GET /kbs/v0/resource/<repository>/<type>/<tag>` with the session cookie, or with the token as a bearer token. The body is a flattened JWE. For an EC key, decrypt it as [The chip's side of the KBS protocol](#the-chips-side-of-the-kbs-protocol) describes: ECDH with the `epk` in the protected header, Concat KDF with SHA-256 (AlgorithmID `ECDH-ES+A256KW`, empty PartyU and PartyV info, 256 bits), AES key unwrap, then AES-256-GCM with the protected header's base64url text as the AAD.
 
-The `primary_evidence` JSON is the only TEE-specific part. For an existing TEE type, your client must produce that type's evidence format, and Trustee's verifier for it does the rest. For a new type, you write the verifier as well, as §2 did.
+The `primary_evidence` JSON is the only TEE-specific part. For an existing TEE type, your client must produce that type's evidence format, and Trustee's verifier for it does the rest. For a new type, you write the verifier as well, as [What adding a TEE type touches](#what-adding-a-tee-type-touches) did.
 
 ---
 
@@ -298,7 +300,7 @@ The certificate vouches for the official firmware's Alias key, but the malicious
 ## What this lab leaves out
 
 - **Authenticating Trustee.** The chip never checks who sent the JWE, and anyone can encrypt to its public TEE key. `./trustee_soc.py --impersonate` shows a hostile host playing KBS and handing the chip a key of its own choosing.
-- **guest-components.** A `litexdice` attester in guest-components would let a Linux guest on the chip use the real Attestation Agent. It would produce the same `EVIDENCE` JSON. The lab's bare-metal firmware can't run the agent, so it uses the split from §4.
+- **guest-components.** A `litexdice` attester in guest-components would let a Linux guest on the chip use the real Attestation Agent. It would produce the same `EVIDENCE` JSON. The lab's bare-metal firmware can't run the agent, so it uses the split from [Writing your own attestation agent](#writing-your-own-attestation-agent).
 - **Real endorsements.** The lab passes the manufacturer's DeviceID list through the RVPS. A verifier for real silicon checks the vendor's certificate chain itself, as Trustee's SNP verifier does with AMD's.
 - **Upstreaming.** A real new TEE type needs a `kbs-types` release, a Trustee pull request with tests and documentation, and usually an attester in guest-components.
 - **Production settings.** TLS, admin authentication, a configured token signer and persistent storage replace the lab-only settings in `kbs-config.toml`.
@@ -311,3 +313,7 @@ The certificate vouches for the official firmware's Alias key, but the malicious
 1. **Add a firmware version claim.** Put a version number in the Alias certificate, return it as a claim, and add a policy rule that refuses versions below a minimum. Where should the minimum live, in the policy or in the RVPS?
 2. **Remove a check and watch it fail.** Delete the REPORT_DATA comparison from the verifier, rebuild with `trustee/setup.sh`, and run `--tamper --replay` again. Which check still catches the replay? Then delete the signature check as well.
 3. **Write a per-tenant policy.** Upload an attestation policy with your own `policy_id` through `POST /kbs/v0/attestation-policy`, and make the tenant's request select it through `extra-params`.
+
+---
+
+**Next in the series:** [Taking the Host Out of the Protocol: A Bare-Metal TEE Talks TLS to Trustee]({{ '/2026-11-19/tls-attestation/' | relative_url }}) — moving the KBS client inside the firmware over BearSSL TLS so the host becomes an untrusted byte pipe.

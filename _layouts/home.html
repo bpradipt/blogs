@@ -6,7 +6,7 @@ layout: default
   {% for post in site.posts %}
   <a href="{{ post.url | relative_url }}" class="catalogue-item">
     <div>
-      <time datetime="{{ post.date }}" class="catalogue-time">{{ post.date | date: "%B %d, %Y" }}</time>
+      <time datetime="{{ post.date }}" class="catalogue-time">{{ post.date | date: "%B %d, %Y" }}{% if post.series_part %} &middot; {{ post.series_part }}{% endif %}</time>
       <h1 class="catalogue-title">{{ post.title }}</h1>
       <div class="catalogue-line"></div>
       <p>

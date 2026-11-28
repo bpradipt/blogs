@@ -7,22 +7,46 @@ layout: default
     {{ site.author.name }}
     {% if page.date %}
       <br>
-      <span>on&nbsp;</span><time datetime="{{ page.date }}">{{ page.date | date: "%B %d, %Y" }}</time>
+      <span>on&nbsp;</span><time datetime="{{ page.date }}">{{ page.date | date: "%B %d, %Y" }}</time>{% if page.series_part %}<span> &middot; {{ page.series_part }}</span>{% endif %}
     {% endif %}
   </div>
 
   <h1 class="post-title">{{ page.title }}</h1>
   <div class="post-line"></div>
 
+  {% if page.series %}
+    {% assign series_posts = site.posts | where: "series", page.series | reverse %}
+    {% if series_posts.size > 1 %}
+    <nav class="series-nav" aria-label="Series navigation">
+      <div class="series-nav-title">Series: {{ page.series }}</div>
+      <ol>
+        {% for sp in series_posts %}
+          <li>
+            {% if sp.url == page.url %}
+              <strong>{% if sp.series_part %}{{ sp.series_part }}: {% endif %}{{ sp.title }}</strong> (this post)
+            {% else %}
+              <a href="{{ sp.url | relative_url }}">{% if sp.series_part %}{{ sp.series_part }}: {% endif %}{{ sp.title }}</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </nav>
+    {% endif %}
+  {% endif %}
+
   {{ content }}
 </div>
 
 <div class="pagination">
-  {% if page.next.url %}
-    <a href="{{ page.next.url | relative_url }}" class="left arrow">&#8592;</a>
-  {% endif %}
-  {% if page.previous.url %}
-    <a href="{{ page.previous.url | relative_url }}" class="right arrow">&#8594;</a>
-  {% endif %}
+  <div class="pagination-prev">
+    {% if page.next.url %}
+      <a href="{{ page.next.url | relative_url }}">&#8592; {% if page.next.series_part %}{{ page.next.series_part }}: {% endif %}{{ page.next.title }}</a>
+    {% endif %}
+  </div>
   <a href="#" class="top">Top</a>
+  <div class="pagination-next">
+    {% if page.previous.url %}
+      <a href="{{ page.previous.url | relative_url }}">{% if page.previous.series_part %}{{ page.previous.series_part }}: {% endif %}{{ page.previous.title }} &#8594;</a>
+    {% endif %}
+  </div>
 </div>

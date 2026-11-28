@@ -2,6 +2,8 @@
 title: "Taking the Host Out of the Protocol: A Bare-Metal TEE Talks TLS to Trustee"
 date: 2026-11-19 13:00:00 +0000
 tags: [soc, security, confidential-computing, attestation]
+series: "SoC and Confidential Computing"
+series_part: "Part 4"
 ---
 
 You've read [Teaching Trustee a New TEE]({{ '/2026-11-19/trustee-attestation/' | relative_url }}). In that post's lab, the untrusted host ran the KBS client: it spoke plain HTTP to Trustee and passed messages to the chip over the UART. This short post moves the KBS client into the chip's firmware. The firmware speaks HTTPS to Trustee, over TLS that ends inside the chip, and the host shrinks to a byte pipe. No VM and no Linux are involved: it's bare-metal confidential computing.
@@ -43,11 +45,11 @@ The real Attestation Agent avoids it because it talks to KBS over TLS from insid
 
 The lab in [`tls-lab/`](https://github.com/bpradipt/soc/tree/main/tls-lab) moves the whole client into the firmware. The host keeps one job, carrying bytes:
 
-![Which side runs each step: trustee-lab versus tls-lab]({{ '/assets/diagrams/tls-vs-trustee.png' | relative_url }})
+![Comparison of trustee-lab and tls-lab responsibilities: TCP stays on the host while TLS with the pinned KBS key and HTTP/cookies/JSON move from kbs_host.py into the firmware alongside TEE keys, REPORT_DATA, evidence, and JWE decryption]({{ '/assets/diagrams/tls-vs-trustee.png' | relative_url }})
 
 The firmware opens a "TCP connection" by printing `TCP OPEN`. From then on, every byte it sends or receives travels as hex lines over the UART, and `kbs_host.pipe()` forwards them to the KBS socket without looking at them.
 
-**Pinning the KBS key.** `tls_soc.py` gives Trustee a TLS key pair once, then writes the public key into `sw/kbs_pinned_key.h` before it compiles the firmware. The pinned key ends up in the firmware image, so it's part of the measurement the ROM certifies. Firmware that trusts a different server measures differently, and Trustee won't release the tenant's secrets to it. This plays the role of CoCo's measured init-data.
+**Pinning the KBS key.** `tls_soc.py` gives Trustee a TLS key pair once, then writes the public key into `sw/kbs_pinned_key.h` before it compiles the firmware. The pinned key ends up in the firmware image, so it's part of the measurement the ROM certifies. Firmware that trusts a different server measures differently, and Trustee won't release the tenant's secrets to it. This plays the role of CoCo's measured init-data. Unlike CoCo's `init-data`—which hashes a separate configuration TOML into a dedicated hardware claim (`initdata_digest`) without altering the VM image hash—this lab bakes the pinned key straight into the measured firmware binary.
 
 **The TLS client.** BearSSL ships a TLS 1.2 client. The firmware configures it for one cipher suite and the algorithms that suite needs:
 
@@ -74,9 +76,9 @@ Over that session, the firmware sends the same three requests as the third post'
 
 **Flow control.** The simulator's UART bridge buffers 2 KiB of input. KBS's attestation response is bigger than that, and the first version lost bytes in the middle of a TLS record. Now the firmware asks for each chunk with `TCP MORE`, and the host sends at most 256 bytes per request. Real drivers solve the same problem with descriptor rings and credits.
 
-**Randomness.** TLS needs fresh random numbers, and the lab SoC has no random number generator. The firmware derives its TLS randomness from the secret Alias key mixed with 32 bytes from the host. The host can't predict the result, because it doesn't know the Alias key. It could make two sessions repeat their randomness by sending the same bytes twice, though. A real TEE uses its hardware RNG.
+**Randomness.** TLS needs fresh random numbers, and the lab SoC has no random number generator. The firmware derives its TLS randomness from the secret Alias key mixed with 32 bytes from the host. The host can't predict the result, because it doesn't know the Alias key. It could, however, force `ClientHello.random` and the client's ephemeral ECDHE keypair to repeat across two sessions by sending the same bytes twice, weakening forward secrecy—even though an honest server's own random and ephemeral key still keep the session keys distinct. A real TEE uses its hardware RNG.
 
-The firmware grows to 83 KB with the TLS stack, so the firmware partition grows to 128 KiB, and SRAM to 128 KiB for BearSSL's 33 KiB TLS buffer.
+The firmware grows to 83 KB with the TLS stack, so the firmware partition grows to 128 KiB, and SRAM to 128 KiB to hold BearSSL's 33 KiB bidirectional TLS buffer (sized for full 16 KiB input and output TLS records).
 
 ---
 
@@ -151,6 +153,14 @@ The same attack that worked previously now fails during the TLS handshake. The f
 - **A hardware RNG**.
 
 With these changes, 83 KB of bare-metal firmware does the Attestation Agent's job from a confidential VM: it attests, authenticates Trustee, and receives secrets that no one on the path can read or replace.
+
+---
+
+## Exercises
+
+1. **Pin a CA key instead of a leaf key.** Keep a root CA public key pinned in `sw/kbs_pinned_key.h` and switch BearSSL from `br_x509_knownkey` to its minimal X.509 validator (`br_x509_minimal`) so Trustee can rotate its TLS leaf key without changing the firmware measurement.
+2. **Rotate Trustee's key and watch it fail.** Generate a fresh TLS key pair for Trustee without rebuilding the firmware, and check which BearSSL error aborts the handshake.
+3. **Add a simulated RNG peripheral.** Replace the host-seeded PRNG input with a small LiteX `Trng` CSR (for example, a simulator-fed or LFSR-backed status register) so the host can no longer force repeated client randomness across TLS sessions.
 
 ---
 

@@ -2,6 +2,8 @@
 title: "Proving What Runs: DICE, Attestation and Confidential Computing on a Simulated SoC"
 date: 2026-11-19 09:00:00 +0000
 tags: [soc, security, confidential-computing, attestation]
+series: "SoC and Confidential Computing"
+series_part: "Part 2"
 ---
 
 You've already read [Foundations of Trust in System-on-Chip (SoC)]({{ '/2026-11-17/soc-root-of-trust/' | relative_url }}) (the first post in the series), and you know what a boot ROM is, what OTP fuses and a lock bit do. You've heard of confidential computing and attestation and want a mental model you can check on real hardware. We'll take the lab SoC from the first post and extend it so it can prove to a remote server what firmware it's running and receive a secret if the answer is correct. This is the essence of remote attestation in confidential computing: the hardware generates cryptographic evidence about the running firmware, which a remote verifier can trust to decide whether to release secrets or services. By tying the ability to prove its state to secure hardware mechanisms, the SoC demonstrates the same principles that underpin confidential computing systems.
@@ -19,7 +21,7 @@ So the verifier needs more than a hash. It needs a statement about the firmware 
 1. only this chip holds, and
 2. the firmware can't be used to sign false statements.
 
-This post builds that key (the statement and the verifier). In the process, it explains what confidential computing is, since confidential computing is based on the same mechanism.
+This post builds that key, the statement, and the verifier. In the process, it explains what confidential computing is, since confidential computing is based on the same mechanism.
 
 ---
 
@@ -29,7 +31,7 @@ In a normal cloud server, you trust the people who run it. They can read your VM
 
 Three hardware features make that possible:
 
-![Confidential computing hardware features across AMD SEV-SNP, Intel TDX, and Arm CCA]({{ '/assets/diagrams/cc-properties.png' | relative_url }})
+![Confidential computing hardware features across AMD SEV-SNP, Intel TDX, and Arm CCA: Isolation (RMP, SEAM, GPT), Memory encryption (per-VM AES, MKTME, MEC), and Attestation (VCEK report, quoting enclave quote, RMM and RoT token)]({{ '/assets/diagrams/cc-properties.png' | relative_url }})
 
 The diagram shows where those pieces sit in an SoC that supports confidential computing:
 
@@ -42,7 +44,7 @@ Green blocks are part of the tenant's trusted computing base, blue blocks are th
 
 Isolation and encryption keep the hypervisor out. A tenant who uploads a disk key to a cloud VM must prove the VM is a confidential VM on real hardware running the correct code before they'll send the key. That's attestation, and the rest of this post is about it. The lab covers the attestation bit. It briefly mentions isolation and encryption at the end.
 
-For an in-depth tutorial on CC, you can refer to the following material: https://cc-book.github.io/cc-book/
+For an in-depth tutorial on confidential computing, see the [Confidential Computing book](https://cc-book.github.io/cc-book/).
 
 ---
 
@@ -51,7 +53,7 @@ For an in-depth tutorial on CC, you can refer to the following material: https:/
 Attestation needs a signing key with two properties:
 
 1. **It belongs to this chip.** A verifier must be able to tell a genuine chip from a simulator that’s just making up the answers.
-2. **It changes when the firmware changes.** Otherwise, an malicious firmware could sign “I am the official firmware” with the same key the official firmware uses.
+2. **It changes when the firmware changes.** Otherwise, a malicious firmware could sign “I am the official firmware” with the same key the official firmware uses.
 
 The Trusted Computing Group's **DICE** (Device Identifier Composition Engine) design gets both properties from three steps:
 
@@ -79,7 +81,7 @@ The verifier now receives three things and can check them in order:
 
 Each link answers one question:
 
-![Each link in the chain of signatures, the question it answers, and what breaks it]({{ '/assets/diagrams/signature-chain-links.png' | relative_url }})
+![Table mapping each link in the signature chain to the question it answers and what breaks it: Manufacturer to DeviceID checks chip genuineness, DeviceID to certificate checks ROM issuance, certificate to measurement checks vendor firmware, and Alias key to report prevents replay or firmware swap]({{ '/assets/diagrams/signature-chain-links.png' | relative_url }})
 
 The **nonce** in the report is important. The verifier picks a fresh random number for each attestation. Without it, an attacker could record the evidence from one official boot and replay it forever.
 
@@ -134,7 +136,7 @@ Compare it with the generic SoC picture in the beginning of the post. In the lab
 
 The hardware changes are small:
 
-![What changed from the first lab to this one]({{ '/assets/diagrams/lab-changes.png' | relative_url }})
+![Comparison of the first lab and cc-attest-lab: RoT fuses change from golden digest, length, and enforce bit to a 256-bit UDS; RoT registers shrink to UDS and lock; boot ROM grows from 32 KiB to 64 KiB for key derivation and signing; SRAM doubles from 8 KiB to 16 KiB]({{ '/assets/diagrams/lab-changes.png' | relative_url }})
 
 The RoT block shrinks. The first lab needed a measurement register so the firmware couldn't change the hash. DICE puts the measurement into the Alias certificate instead, signed with a key the firmware never sees, so this lab drops the register.
 
@@ -158,7 +160,7 @@ The crypto comes from [Monocypher](https://monocypher.org), a small C library: E
 
 `cc_soc.py` plays four roles before the chip powers on, and prints a line for each:
 
-- **fab:** gives the chip a random UDS once (`build/fab/uds.bin`) and computes the DeviceID public key the way the ROM will. Real chips create the UDS on the die, for example with a Physical Unclonable Function [PUC](https://en.wikipedia.org/wiki/Physical_unclonable_function), and only the public key ever leaves.
+- **fab:** gives the chip a random UDS once (`build/fab/uds.bin`) and computes the DeviceID public key the way the ROM will. Real chips create the UDS on the die, for example with a Physical Unclonable Function ([PUF](https://en.wikipedia.org/wiki/Physical_unclonable_function)), and only the public key ever leaves.
 - **vendor:** publishes the reference measurement, the SHA-256 of the official 32 KiB firmware partition.
 - **attacker:** with `--tamper`, patches the firmware in RAM before boot.
 - **host:** runs the simulator and relays messages. Lines that start with `[` go to your terminal. Protocol lines go to the verifier. With `--replay`, the host turns hostile and rewrites the evidence.
@@ -173,7 +175,7 @@ podman build -t cc-attest-lab .
 alias lab='podman run --rm -it -v "$PWD":/lab:Z -w /lab cc-attest-lab'
 ```
 
-The primary change from the first lab is the additon of the Python `cryptography` package to the lab's tool list.
+The primary change from the first lab is the addition of the Python `cryptography` package to the lab's tool list.
 
 Your keys and nonces will differ from the ones below: your chip gets its own random UDS, and the verifier picks a new nonce on every run. Delete `build/` to make a new chip.
 
@@ -228,7 +230,7 @@ The firmware gets the Alias private key, the certificate and the DeviceID *publi
 
 ### The verifier
 
-`verifier.py` trusts two published facts: the manufacturer's list of DeviceID keys and the vendor's reference measurement. Its four checks map one-to-one onto the chain in §4:
+`verifier.py` trusts two published facts: the manufacturer's list of DeviceID keys and the vendor's reference measurement. Its four checks map one-to-one onto the chain in [A chain of signatures](#a-chain-of-signatures):
 
 ```python
 checks = [
@@ -360,4 +362,8 @@ The lab covers the attestation chain only. Real confidential computing includes 
 3. **Add a version number.** Put a firmware version in the image header, mix it into the CDI, and make the verifier refuse versions below a minimum. Compare your design with AMD's VCEK.
 4. **Bind a session key.** Real reports often carry the hash of a TLS public key, so the verifier knows its TLS connection ends inside the attested firmware. Replace the X25519 key in the report with a hash of a key the firmware would use for TLS.
 5. **Move the Alias key out of reach.** Switch the CPU to the `secure` VexRiscv variant and use PMP to stop user-mode code from reading the handoff area. This is the first step from attestation toward confidential computing.
+
+---
+
+**Next in the series:** [Teaching Trustee a New TEE: The DICE Lab Chip Meets a Real Key Broker]({{ '/2026-11-19/trustee-attestation/' | relative_url }}) — replacing the custom Python verifier with Confidential Containers Trustee.
 
