@@ -39,14 +39,14 @@ layout: default
 
 <div class="pagination">
   <div class="pagination-prev">
-    {% if page.next.url %}
-      <a href="{{ page.next.url | relative_url }}">&#8592; {% if page.next.series_part %}{{ page.next.series_part }}: {% endif %}{{ page.next.title }}</a>
+    {% if page.previous.url %}
+      <a href="{{ page.previous.url | relative_url }}">&#8592; {% if page.previous.series_part %}{{ page.previous.series_part }}: {% endif %}{{ page.previous.title }}</a>
     {% endif %}
   </div>
   <a href="#" class="top">Top</a>
   <div class="pagination-next">
-    {% if page.previous.url %}
-      <a href="{{ page.previous.url | relative_url }}">{% if page.previous.series_part %}{{ page.previous.series_part }}: {% endif %}{{ page.previous.title }} &#8594;</a>
+    {% if page.next.url %}
+      <a href="{{ page.next.url | relative_url }}">{% if page.next.series_part %}{{ page.next.series_part }}: {% endif %}{{ page.next.title }} &#8594;</a>
     {% endif %}
   </div>
 </div>
