@@ -7,7 +7,7 @@ author:
   name: Pradipta Banerjee
   url: https://github.com/bpradipt
 
-permalink: /:year-:month-:day/:title
+permalink: /:year-:month-:day/:title/
 
 plugins:
   - jekyll-seo-tag

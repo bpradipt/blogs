@@ -15,6 +15,7 @@ A minimal blog on GitHub Pages, styled after the [Tale](https://github.com/chest
    ```
 
 3. The first paragraph becomes the excerpt shown on the home page.
+   Link to other posts with a trailing slash: `{{ '/2026-11-17/slug/' | relative_url }}`.
 4. Commit and push.
 
 ## Pages
