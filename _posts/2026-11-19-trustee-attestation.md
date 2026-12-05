@@ -1,5 +1,7 @@
 ---
 title: "Teaching Trustee a New TEE: The DICE Lab Chip Meets a Real Key Broker"
+description: "Add a simulated DICE SoC to Confidential Containers Trustee as a new TEE type: a verifier, attestation policy, reference values, and secret release by the KBS."
+image: /assets/diagrams/verifier-to-trustee.png
 date: 2026-11-19 11:00:00 +0000
 tags: [soc, security, confidential-computing, attestation]
 series: "SoC and Confidential Computing"

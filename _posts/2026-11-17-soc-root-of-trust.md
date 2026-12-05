@@ -1,5 +1,7 @@
 ---
 title: "Foundations of Trust in System-on-Chip (SoC): Building a Mental Model from Boot to Root of Trust"
+description: "A mental model of SoC security for system software developers: boot ROM, OTP fuses, lock bits, secure and measured boot, built and attacked in a LiteX simulator."
+image: /assets/diagrams/soc-rot-architecture.png
 tags: [soc, security, confidential-computing, litex]
 series: "SoC and Confidential Computing"
 series_part: "Part 1"

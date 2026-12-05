@@ -1,5 +1,7 @@
 ---
 title: "Proving What Runs: DICE, Attestation and Confidential Computing on a Simulated SoC"
+description: "Extend a simulated LiteX SoC with DICE key derivation and remote attestation, so it proves what firmware it runs and gets a secret only if the proof holds."
+image: /assets/diagrams/cc-lab-soc.png
 date: 2026-11-19 09:00:00 +0000
 tags: [soc, security, confidential-computing, attestation]
 series: "SoC and Confidential Computing"

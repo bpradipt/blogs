@@ -10,6 +10,8 @@ A minimal blog on GitHub Pages, styled after the [Tale](https://github.com/chest
    ```markdown
    ---
    title: "My post title"
+   description: "One or two sentences, under ~160 characters, shown in Google results."
+   image: /assets/diagrams/<name>.png   # link-preview / search image
    tags: [life, code]
    ---
    ```

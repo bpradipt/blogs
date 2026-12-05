@@ -1,5 +1,7 @@
 ---
 title: "Taking the Host Out of the Protocol: A Bare-Metal TEE Talks TLS to Trustee"
+description: "Move the KBS client into bare-metal firmware: the chip speaks HTTPS to Trustee over BearSSL TLS that ends inside the TEE, and the host becomes a byte pipe."
+image: /assets/diagrams/client-move.png
 date: 2026-11-19 13:00:00 +0000
 tags: [soc, security, confidential-computing, attestation]
 series: "SoC and Confidential Computing"

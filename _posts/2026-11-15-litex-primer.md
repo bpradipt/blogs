@@ -1,5 +1,7 @@
 ---
 title: "A LiteX Primer for the SoC and Confidential Computing Series"
+description: "A concise LiteX primer: Migen modules, CSRs, SoCCore, Builder, the Verilator simulator and custom firmware, as used in the SoC and Confidential Computing labs."
+image: /assets/diagrams/layers.png
 tags: [litex, soc, confidential-computing]
 series: "SoC and Confidential Computing"
 series_part: "Primer"
