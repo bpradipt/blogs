@@ -24,3 +24,5 @@ exclude:
   - LICENSE
   - NOTICE
   - REVIEW.md
+  - assets/diagrams/tables
+  - scripts
