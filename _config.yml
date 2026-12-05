@@ -9,6 +9,9 @@ author:
 
 permalink: /:year-:month-:day/:title
 
+plugins:
+  - jekyll-seo-tag
+
 defaults:
   - scope:
       path: ""
