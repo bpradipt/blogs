@@ -1,11 +1,16 @@
 title: Bits, Bytes & Beyond
-description: "Notes on code, security, and life"
+tagline: "Notes on code, security, and life"
+description: "Hands-on posts on confidential computing, systems security and Kubernetes, plus notes on code and life."
 baseurl: "/blogs"
 url: "https://bpradipt.github.io"
 
 author:
   name: Pradipta Banerjee
   url: https://github.com/bpradipt
+  twitter: pradipta_kr
+
+twitter:
+  username: pradipta_kr
 
 permalink: /:year-:month-:day/:title/
 
