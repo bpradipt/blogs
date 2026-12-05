@@ -117,7 +117,7 @@ The two exits match the two jobs from [The boot chain and the chain of trust](#t
 
 ### Setup
 
-The lab is at [`soc-rot-lab`](https://github.com/bpradipt/soc/tree/main/soc-rot-lab):
+The lab is at [`soc-rot-lab`](https://github.com/bpradipt/confidential-computing-soc-labs/tree/main/soc-rot-lab):
 
 ```
 soc-rot-lab/

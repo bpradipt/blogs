@@ -113,7 +113,7 @@ In production, this pattern shows up as a key broker. In the Confidential Contai
 
 ### What changed from the first lab
 
-The lab lives in [`cc-attest-lab/`](https://github.com/bpradipt/soc/tree/main/cc-attest-lab), a separate copy of the first lab:
+The lab lives in [`cc-attest-lab/`](https://github.com/bpradipt/confidential-computing-soc-labs/tree/main/cc-attest-lab), a separate copy of the first lab:
 
 ```
 cc-attest-lab/

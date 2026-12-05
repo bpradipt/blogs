@@ -28,7 +28,7 @@ Each check from the second post has a home in Trustee:
 
 ## What adding a TEE type touches
 
-Trustee knows each TEE type by name, e.g., `snp`, `tdx`, `cca`, etc. Adding the lab chip, as `litexdice`, takes four pieces. The lab keeps them in [`trustee-lab/trustee/`](https://github.com/bpradipt/soc/tree/main/trustee-lab/trustee) as one new source file and three small patches against Trustee **v0.22.0**:
+Trustee knows each TEE type by name, e.g., `snp`, `tdx`, `cca`, etc. Adding the lab chip, as `litexdice`, takes four pieces. The lab keeps them in [`trustee-lab/trustee/`](https://github.com/bpradipt/confidential-computing-soc-labs/tree/main/trustee-lab/trustee) as one new source file and three small patches against Trustee **v0.22.0**:
 
 ![What adding a TEE type touches: the type enum, verifier, policy, RVPS, EAR token, and resource policy]({{ '/assets/diagrams/tee-integration.png' | relative_url }})
 
@@ -184,7 +184,7 @@ The `primary_evidence` JSON is the only TEE-specific part. For an existing TEE t
 
 ### What's in it
 
-[`trustee-lab/`](https://github.com/bpradipt/soc/tree/main/trustee-lab) is a copy of the second post's lab with the Trustee pieces added:
+[`trustee-lab/`](https://github.com/bpradipt/confidential-computing-soc-labs/tree/main/trustee-lab) is a copy of the second post's lab with the Trustee pieces added:
 
 ```
 trustee-lab/

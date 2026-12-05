@@ -14,9 +14,9 @@ You've read [Teaching Trustee a New TEE]({{ '/2026-11-19/trustee-attestation/' |
 
 The two labs give the KBS client to different parties.
 
-In the third post's lab, [`trustee-lab/`](https://github.com/bpradipt/soc/tree/main/trustee-lab), the host is the mediator, and it runs the KBS client. `kbs_host.py` sends the `/auth`, `/attest` and `/resource` requests to Trustee over plain HTTP. It talks to the chip over the UART with a line protocol: it sends the KBS nonce, receives the TEE public key and the evidence, and sends back the JWE that holds the secret. The host reads every message. The firmware does only the steps that need a key: it creates the TEE key, signs the evidence, and decrypts the JWE.
+In the third post's lab, [`trustee-lab/`](https://github.com/bpradipt/confidential-computing-soc-labs/tree/main/trustee-lab), the host is the mediator, and it runs the KBS client. `kbs_host.py` sends the `/auth`, `/attest` and `/resource` requests to Trustee over plain HTTP. It talks to the chip over the UART with a line protocol: it sends the KBS nonce, receives the TEE public key and the evidence, and sends back the JWE that holds the secret. The host reads every message. The firmware does only the steps that need a key: it creates the TEE key, signs the evidence, and decrypts the JWE.
 
-In this post's lab, [`tls-lab/`](https://github.com/bpradipt/soc/tree/main/tls-lab), the firmware runs the KBS client itself and speaks HTTPS to Trustee. The host still opens the TCP connection, but it carries only TLS records that it can't read or change.
+In this post's lab, [`tls-lab/`](https://github.com/bpradipt/confidential-computing-soc-labs/tree/main/tls-lab), the firmware runs the KBS client itself and speaks HTTPS to Trustee. The host still opens the TCP connection, but it carries only TLS records that it can't read or change.
 
 ![Moving the KBS client into the firmware: the host shrinks to a byte pipe]({{ '/assets/diagrams/client-move.png' | relative_url }})
 
@@ -43,7 +43,7 @@ The real Attestation Agent avoids it because it talks to KBS over TLS from insid
 
 ## The fix: TLS that ends in the chip
 
-The lab in [`tls-lab/`](https://github.com/bpradipt/soc/tree/main/tls-lab) moves the whole client into the firmware. The host keeps one job, carrying bytes:
+The lab in [`tls-lab/`](https://github.com/bpradipt/confidential-computing-soc-labs/tree/main/tls-lab) moves the whole client into the firmware. The host keeps one job, carrying bytes:
 
 ![Comparison of trustee-lab and tls-lab responsibilities: TCP stays on the host while TLS with the pinned KBS key and HTTP/cookies/JSON move from kbs_host.py into the firmware alongside TEE keys, REPORT_DATA, evidence, and JWE decryption]({{ '/assets/diagrams/tls-vs-trustee.png' | relative_url }})
 

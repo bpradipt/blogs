@@ -5,7 +5,7 @@ series: "SoC and Confidential Computing"
 series_part: "Primer"
 ---
 
-This primer is for readers of the SoC and Confidential Computing series ([lab repository](https://github.com/bpradipt/soc)). Each lab in the series builds a small SoC using [LiteX](https://github.com/enjoy-digital/litex) and runs it in simulation. Here, you’ll find concise explanations of the LiteX concepts used throughout the labs, such as Migen modules, CSRs, the platform, SoCCore, Builder, and the simulator, as well as how to build and load custom firmware. The primer also clarifies how the labs’ workflow relates to standard LiteX practices like litex-boards and the official command-line tools.
+This primer is for readers of the SoC and Confidential Computing series ([lab repository](https://github.com/bpradipt/confidential-computing-soc-labs)). Each lab in the series builds a small SoC using [LiteX](https://github.com/enjoy-digital/litex) and runs it in simulation. Here, you’ll find concise explanations of the LiteX concepts used throughout the labs, such as Migen modules, CSRs, the platform, SoCCore, Builder, and the simulator, as well as how to build and load custom firmware. The primer also clarifies how the labs’ workflow relates to standard LiteX practices like litex-boards and the official command-line tools.
 
 **Posts in the series:**
 
